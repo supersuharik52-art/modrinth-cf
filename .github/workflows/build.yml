@@ -1,0 +1,43 @@
+name: Сборка лаунчера
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: my
+      - uses: actions/checkout@v4
+        with:
+          repository: modrinth/code
+          ref: 40db6f53103793ff08b8b725e09094a7091bba91
+          path: src
+      - name: Применить изменения
+        working-directory: src
+        run: git apply --ignore-whitespace ../my/curseforge.patch
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: src/.nvmrc
+      - name: Настройки
+        working-directory: src
+        shell: bash
+        run: cp packages/app-lib/.env.prod packages/app-lib/.env
+      - name: Собрать
+        working-directory: src
+        shell: bash
+        env:
+          SQLX_OFFLINE: 'true'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm --filter=@modrinth/app run tauri build --bundles nsis -- --profile release-with-thin-lto
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modrinth-installer
+          path: src/target/**/bundle/nsis/*.exe
+          if-no-files-found: error

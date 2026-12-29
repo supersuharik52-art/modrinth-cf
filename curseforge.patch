@@ -1,0 +1,566 @@
+diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
+index a573e0b..e972675 100644
+--- a/apps/app-frontend/src/App.vue
++++ b/apps/app-frontend/src/App.vue
+@@ -10,7 +10,7 @@ import {
+ 	PlayIcon,
+ 	PlusIcon,
+ 	RefreshCwIcon,
+-	ServerStackIcon,
++	AnvilIcon,
+ 	SettingsIcon,
+ 	ShirtIcon,
+ 	SpinnerIcon,
+@@ -105,7 +105,6 @@ import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
+ import { config } from '@/config'
+ import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
+ import ServerPlayHandler from '@/features/hosting/play-handler.vue'
+-import { prefetchHostingData } from '@/features/hosting/prefetch'
+ import InstanceActionModals from '@/features/instances/instance-actions/instance-action-modals.vue'
+ import {
+ 	createInstanceLaunchState,
+@@ -129,7 +128,6 @@ import {
+ 	init_ads_window,
+ 	perform_ads_consent_action,
+ 	release_ads_window_hold,
+-	should_show_ads_consent_popup,
+ 	take_ads_window_hold,
+ } from '@/helpers/ads.js'
+ import { check_reachable } from '@/helpers/auth.js'
+@@ -358,10 +356,9 @@ window.addEventListener('online', () => {
+ 	offline.value = false
+ })
+ 
+-const showAd = computed(
+-	() => sidebarVisible.value && !hasPlus.value && credentials.value !== undefined && !offline.value,
+-)
+-const adConsentAvailable = computed(() => credentials.value !== undefined && !hasPlus.value)
++// Реклама отключена в этой сборке
++const showAd = computed(() => false)
++const adConsentAvailable = computed(() => false)
+ providePageContext({
+ 	hierarchicalSidebarAvailable: ref(true),
+ 	showAds: showAd,
+@@ -528,7 +525,7 @@ onMounted(async () => {
+ 
+ 	await useCheckDisableMouseover()
+ 	try {
+-		handleAdsConsentRequired(await should_show_ads_consent_popup())
++		handleAdsConsentRequired(false)
+ 	} catch (error) {
+ 		handleError(error)
+ 	}
+@@ -607,10 +604,6 @@ const messages = defineMessages({
+ 		id: 'app.nav.home',
+ 		defaultMessage: 'Home',
+ 	},
+-	modrinthHosting: {
+-		id: 'app.nav.modrinth-hosting',
+-		defaultMessage: 'Modrinth Hosting',
+-	},
+ 	screenshots: {
+ 		id: 'app.nav.screenshots',
+ 		defaultMessage: 'Screenshots',
+@@ -875,20 +868,6 @@ const handleClose = async () => {
+ 
+ const queryClient = useQueryClient()
+ 
+-watch(
+-	() => stateInitialized.value && credentials.value?.session,
+-	(session) => {
+-		if (!session) return
+-
+-		void prefetchHostingData(
+-			queryClient,
+-			tauriApiClient,
+-			iconCache,
+-			() => credentials.value?.session === session,
+-		)
+-	},
+-)
+-
+ const error = useError()
+ const errorModal = ref()
+ const minecraftAuthErrorModal = ref()
+@@ -1347,7 +1326,7 @@ const modrinthAccountMenuOptions = computed(() => [
+ 		href: 'https://modrinth.plus?app',
+ 		target: '_blank',
+ 		tone: 'purple',
+-		shown: !hasPlus.value,
++		shown: false,
+ 	},
+ 	{
+ 		id: 'add-friend',
+@@ -2092,17 +2071,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 			>
+ 				<ImageIcon />
+ 			</NavButton>
+-			<NavButton
+-				v-tooltip.right="formatMessage(messages.modrinthHosting)"
+-				to="/hosting/manage"
+-				:is-primary="(r) => r.path === '/hosting/manage' || r.path === '/hosting/manage/'"
+-				:is-subpage="
+-					(r) =>
+-						(r.path.startsWith('/hosting/manage/') && r.path !== '/hosting/manage/') ||
+-						((r.path.startsWith('/browse') || r.path.startsWith('/project')) && r.query.sid)
+-				"
+-			>
+-				<ServerStackIcon />
++			<NavButton v-tooltip.right="'CurseForge'" to="/curseforge">
++				<AnvilIcon />
+ 			</NavButton>
+ 			<suspense>
+ 				<QuickInstanceSwitcher>
+diff --git a/apps/app-frontend/src/app/shell/sidebar/index.vue b/apps/app-frontend/src/app/shell/sidebar/index.vue
+index 6a3d121..bba10ea 100644
+--- a/apps/app-frontend/src/app/shell/sidebar/index.vue
++++ b/apps/app-frontend/src/app/shell/sidebar/index.vue
+@@ -4,7 +4,6 @@ import { OverlayScrollbars } from 'overlayscrollbars'
+ import { computed, onMounted, onScopeDispose, ref } from 'vue'
+ 
+ import { useTheme } from '@/composables/use-theme'
+-import PrideFundraiserBanner from '@/features/campaigns/pride-fundraiser-banner.vue'
+ import FriendsList from '@/features/friends/friends-list/index.vue'
+ import AccountsCard from '@/features/minecraft-accounts/accounts-card.vue'
+ import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/context'
+@@ -139,9 +138,6 @@ const messages = defineMessages({
+ 						</Suspense>
+ 					</section>
+ 					<div v-show="showFriendsList" class="sidebar-divider" aria-hidden="true" />
+-					<PrideFundraiserBanner
+-						class="px-4 py-2 after:mt-4 after:block after:border-0 after:border-t after:border-solid after:border-surface-5 after:content-['']"
+-					/>
+ 					<NewsSidebar :style="promotionPaddingStyle" />
+ 				</div>
+ 			</div>
+diff --git a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts b/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
+index 6351b45..ef9aaa3 100644
+--- a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
++++ b/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
+@@ -266,7 +266,7 @@ export function useAppBrowseManager({
+ 			tab(formatMessage(messages.resourcePacksProjectType), 'resourcepack'),
+ 			tab(formatMessage(messages.dataPacksProjectType), 'datapack', supportsDataPacks),
+ 			tab(formatMessage(messages.shadersProjectType), 'shader'),
+-			tab(formatMessage(messages.serversProjectType), 'server', !current),
++			tab(formatMessage(messages.serversProjectType), 'server', false),
+ 		]
+ 	})
+ 
+diff --git a/apps/app-frontend/src/helpers/curseforge.ts b/apps/app-frontend/src/helpers/curseforge.ts
+new file mode 100644
+index 0000000..48aba9d
+--- /dev/null
++++ b/apps/app-frontend/src/helpers/curseforge.ts
+@@ -0,0 +1,144 @@
++import { join,tempDir } from '@tauri-apps/api/path'
++import { mkdir, remove, writeFile } from '@tauri-apps/plugin-fs'
++import { fetch } from '@tauri-apps/plugin-http'
++
++import { add_project_from_path, get_projects } from '@/helpers/instance'
++import type { ContentFileProjectType, GameInstance } from '@/helpers/types'
++
++const API = 'https://api.curseforge.com/v1'
++const KEY_STORAGE = 'curseforge-api-key'
++const CLASS_IDS = { mod: 6, resourcepack: 12, shaderpack: 6552 }
++const LOADER_IDS: Record<string, number> = { forge: 1, fabric: 4, quilt: 5, neoforge: 6 }
++
++export type CfType = keyof typeof CLASS_IDS
++export interface CfMod {
++	id: number
++	name: string
++	summary: string
++	downloadCount: number
++	logo?: { thumbnailUrl: string }
++	links: { websiteUrl: string }
++}
++interface CfFile {
++	fileName: string
++	fileDate: string
++	releaseType: number
++	downloadUrl: string | null
++	hashes: { value: string; algo: number }[]
++	dependencies: { modId: number; relationType: number }[]
++}
++
++export const getKey = () => localStorage.getItem(KEY_STORAGE) ?? ''
++export const setKey = (key: string) => localStorage.setItem(KEY_STORAGE, key.trim())
++
++async function api<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
++	const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
++	const response = await fetch(`${API}${path}?${query}`, {
++		headers: { 'x-api-key': getKey(), Accept: 'application/json' },
++	})
++	if (response.status === 401 || response.status === 403) {
++		throw new Error('CurseForge не принял ключ API. Проверь его.')
++	}
++	if (!response.ok) throw new Error(`CurseForge ответил ошибкой ${response.status}`)
++	return (await response.json()).data as T
++}
++
++export function searchMods(type: CfType, text: string, instance: GameInstance, index: number) {
++	const params: Record<string, string | number> = {
++		gameId: 432,
++		classId: CLASS_IDS[type],
++		searchFilter: text,
++		gameVersion: instance.game_version,
++		sortField: 2,
++		sortOrder: 'desc',
++		pageSize: 20,
++		index,
++	}
++	if (type === 'mod') params.modLoaderType = LOADER_IDS[instance.loader]
++	return api<CfMod[]>('/mods/search', params)
++}
++
++async function latestFile(modId: number, type: CfType, instance: GameInstance) {
++	const loaders: (number | undefined)[] =
++		type !== 'mod'
++			? [undefined]
++			: instance.loader === 'quilt'
++				? [LOADER_IDS.quilt, LOADER_IDS.fabric]
++				: [LOADER_IDS[instance.loader]]
++	for (const loader of loaders) {
++		const params: Record<string, string | number> = {
++			gameVersion: instance.game_version,
++			pageSize: 50,
++		}
++		if (loader) params.modLoaderType = loader
++		const files = await api<CfFile[]>(`/mods/${modId}/files`, params)
++		files.sort((a, b) => b.fileDate.localeCompare(a.fileDate))
++		const file = files.find((f) => f.releaseType === 1) ?? files[0]
++		if (file) return file
++	}
++	return undefined
++}
++
++// "sodium-fabric-0.6.1+mc1.21.jar" -> "sodium-fabric", чтобы не поставить вторую копию мода
++const baseName = (file: string) =>
++	file
++		.toLowerCase()
++		.replace(/\.(jar|zip)(\.disabled)?$/, '')
++		.split(/[-_+ ](?=(?:mc|v)?\d)/)[0]
++
++async function sha1(bytes: Uint8Array<ArrayBuffer>) {
++	const digest = await crypto.subtle.digest('SHA-1', bytes)
++	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
++}
++
++export async function installMod(mod: CfMod, type: CfType, instance: GameInstance) {
++	const projects = await get_projects(instance.id)
++	const present = new Set(Object.keys(projects).map((path) => baseName(path.split('/').pop()!)))
++	const report = { installed: [] as string[], skipped: [] as string[], manual: [] as CfMod[] }
++	const seen = new Set<number>()
++
++	async function visit(current: CfMod) {
++		if (seen.has(current.id)) return
++		seen.add(current.id)
++		const file = await latestFile(current.id, type, instance)
++		if (!file) throw new Error(`«${current.name}»: нет файла под эту версию и загрузчик`)
++
++		// сначала обязательные зависимости
++		for (const dep of file.dependencies.filter((d) => d.relationType === 3)) {
++			await visit(await api<CfMod>(`/mods/${dep.modId}`))
++		}
++
++		if (present.has(baseName(file.fileName))) {
++			report.skipped.push(current.name)
++			return
++		}
++		// автор запретил скачивание сторонними программами
++		if (!file.downloadUrl) {
++			report.manual.push(current)
++			return
++		}
++
++		const response = await fetch(file.downloadUrl)
++		if (!response.ok) throw new Error(`Не удалось скачать ${file.fileName}: ${response.status}`)
++		const bytes = new Uint8Array(await response.arrayBuffer())
++		const expected = file.hashes.find((h) => h.algo === 1)?.value
++		if (expected && (await sha1(bytes)) !== expected.toLowerCase()) {
++			throw new Error(`${file.fileName} скачался повреждённым`)
++		}
++		if (/[\\/]/.test(file.fileName)) throw new Error('Недопустимое имя файла')
++
++		const dir = await join(await tempDir(), 'curseforge')
++		await mkdir(dir, { recursive: true })
++		const path = await join(dir, file.fileName)
++		await writeFile(path, bytes)
++		try {
++			await add_project_from_path(instance.id, path, type as ContentFileProjectType)
++		} finally {
++			await remove(path).catch(() => {})
++		}
++		report.installed.push(current.name)
++	}
++
++	await visit(mod)
++	return report
++}
+diff --git a/apps/app-frontend/src/pages/CurseForge.vue b/apps/app-frontend/src/pages/CurseForge.vue
+new file mode 100644
+index 0000000..b264d33
+--- /dev/null
++++ b/apps/app-frontend/src/pages/CurseForge.vue
+@@ -0,0 +1,170 @@
++<script setup lang="ts">
++import { openUrl } from '@tauri-apps/plugin-opener'
++import { computed, onMounted, ref, watch } from 'vue'
++
++import {
++	type CfMod,
++	type CfType,
++	getKey,
++	installMod,
++	searchMods,
++	setKey,
++} from '@/helpers/curseforge'
++import { list } from '@/helpers/instance'
++import type { GameInstance } from '@/helpers/types'
++
++const keyInput = ref('')
++const hasKey = ref(!!getKey())
++const instances = ref<GameInstance[]>([])
++const instanceId = ref('')
++const type = ref<CfType>('mod')
++const text = ref('')
++const results = ref<CfMod[]>([])
++const loading = ref(false)
++const installing = ref<number | null>(null)
++const message = ref('')
++const manual = ref<CfMod[]>([])
++const hasMore = ref(false)
++let request = 0
++
++const instance = computed(() => instances.value.find((i) => i.id === instanceId.value))
++const vanillaMods = computed(() => type.value === 'mod' && instance.value?.loader === 'vanilla')
++
++onMounted(async () => {
++	instances.value = await list()
++	instanceId.value = instances.value[0]?.id ?? ''
++})
++
++async function search(more = false) {
++	const current = ++request
++	if (!more) results.value = []
++	hasMore.value = false
++	if (!hasKey.value || !instance.value || vanillaMods.value) return
++	loading.value = true
++	message.value = ''
++	try {
++		const found = await searchMods(type.value, text.value, instance.value, results.value.length)
++		if (current !== request) return
++		results.value = [...results.value, ...found]
++		hasMore.value = found.length === 20
++	} catch (error) {
++		if (current === request) message.value = String(error)
++	} finally {
++		if (current === request) loading.value = false
++	}
++}
++watch([instanceId, type, hasKey], () => search())
++
++function saveKey() {
++	setKey(keyInput.value)
++	keyInput.value = ''
++	hasKey.value = !!getKey()
++}
++
++async function install(mod: CfMod) {
++	if (!instance.value || installing.value !== null) return
++	installing.value = mod.id
++	message.value = ''
++	manual.value = []
++	try {
++		const report = await installMod(mod, type.value, instance.value)
++		manual.value = report.manual
++		message.value = [
++			report.installed.length && `Установлено: ${report.installed.join(', ')}.`,
++			report.skipped.length && `Уже есть в сборке: ${report.skipped.join(', ')}.`,
++			report.manual.length && 'Эти моды автор разрешает качать только с сайта:',
++		]
++			.filter(Boolean)
++			.join(' ')
++	} catch (error) {
++		message.value = String(error)
++	} finally {
++		installing.value = null
++	}
++}
++</script>
++
++<template>
++	<div class="flex flex-col gap-4 p-6">
++		<h1 class="m-0 text-2xl font-extrabold text-contrast">CurseForge</h1>
++
++		<div v-if="!hasKey" class="flex flex-col gap-2">
++			<p class="m-0">Вставь свой ключ API CurseForge. Он сохранится только на этом компьютере.</p>
++			<div class="flex gap-2">
++				<input v-model="keyInput" type="password" class="cf-field grow" @keyup.enter="saveKey" />
++				<button class="cf-button" @click="saveKey">Сохранить</button>
++			</div>
++		</div>
++
++		<template v-else>
++			<p v-if="!instances.length" class="m-0">Сначала создай сборку.</p>
++			<div class="flex flex-wrap gap-2">
++				<select v-model="instanceId" class="cf-field" :disabled="installing !== null">
++					<option v-for="item in instances" :key="item.id" :value="item.id">
++						{{ item.name }} ({{ item.loader }} {{ item.game_version }})
++					</option>
++				</select>
++				<select v-model="type" class="cf-field" :disabled="installing !== null">
++					<option value="mod">Моды</option>
++					<option value="resourcepack">Ресурспаки</option>
++					<option value="shaderpack">Шейдеры</option>
++				</select>
++				<input v-model="text" class="cf-field grow" placeholder="Поиск…" @keyup.enter="search()" />
++				<button class="cf-button" @click="search()">Найти</button>
++				<button class="cf-button" @click="hasKey = false">Сменить ключ</button>
++			</div>
++
++			<p v-if="vanillaMods" class="m-0">
++				Для модов нужна сборка с Fabric, Forge, NeoForge или Quilt.
++			</p>
++			<p v-if="message" class="m-0">{{ message }}</p>
++			<button
++				v-for="mod in manual"
++				:key="mod.id"
++				class="cf-button self-start"
++				@click="openUrl(mod.links.websiteUrl)"
++			>
++				Открыть «{{ mod.name }}»
++			</button>
++
++			<div
++				v-for="mod in results"
++				:key="mod.id"
++				class="flex items-center gap-3 rounded-2xl bg-bg-raised p-3"
++			>
++				<img v-if="mod.logo" :src="mod.logo.thumbnailUrl" alt="" class="size-14 rounded-xl" />
++				<div class="min-w-0 grow">
++					<div class="font-bold text-contrast">{{ mod.name }}</div>
++					<div class="truncate">{{ mod.summary }}</div>
++					<div class="text-sm">Скачиваний: {{ mod.downloadCount.toLocaleString('ru') }}</div>
++				</div>
++				<button class="cf-button" :disabled="installing !== null" @click="install(mod)">
++					{{ installing === mod.id ? 'Ставлю…' : 'Установить' }}
++				</button>
++			</div>
++
++			<p v-if="loading" class="m-0">Загрузка…</p>
++			<button v-if="hasMore && !loading" class="cf-button self-center" @click="search(true)">
++				Показать ещё
++			</button>
++		</template>
++	</div>
++</template>
++
++<style scoped>
++.cf-field,
++.cf-button {
++	border: 1px solid var(--surface-5);
++	border-radius: 0.75rem;
++	background: var(--color-button-bg);
++	color: var(--color-contrast);
++	padding: 0.5rem 0.75rem;
++	font: inherit;
++}
++.cf-button {
++	cursor: pointer;
++}
++.cf-button:disabled {
++	opacity: 0.5;
++}
++</style>
+diff --git a/apps/app-frontend/src/routes.js b/apps/app-frontend/src/routes.js
+index 2060b14..61efac1 100644
+--- a/apps/app-frontend/src/routes.js
++++ b/apps/app-frontend/src/routes.js
+@@ -13,47 +13,11 @@ export default new createRouter({
+ 				manualScroll: true,
+ 			},
+ 		},
++		{ path: '/hosting/:rest(.*)*', redirect: '/' },
+ 		{
+-			path: '/hosting/manage/',
+-			name: 'Servers',
+-			component: () => import('@/platform/adapters/hosting/servers-page.vue'),
+-		},
+-		{
+-			path: '/hosting/manage/:id',
+-			name: 'ServerManage',
+-			component: () => import('@/platform/adapters/hosting/manage/layout.vue'),
+-			children: [
+-				{
+-					path: 'play',
+-					name: 'ServerManagePlay',
+-					component: () => import('@/platform/adapters/hosting/manage/play-page.vue'),
+-				},
+-				{
+-					path: '',
+-					name: 'ServerManageOverview',
+-					component: () => import('@/platform/adapters/hosting/manage/overview-page.vue'),
+-				},
+-				{
+-					path: 'content',
+-					name: 'ServerManageContent',
+-					component: () => import('@/platform/adapters/hosting/manage/content-page.vue'),
+-				},
+-				{
+-					path: 'files',
+-					name: 'ServerManageFiles',
+-					component: () => import('@/platform/adapters/hosting/manage/files-page.vue'),
+-				},
+-				{
+-					path: 'backups',
+-					name: 'ServerManageBackups',
+-					component: () => import('@/platform/adapters/hosting/manage/backups-page.vue'),
+-				},
+-				{
+-					path: 'access',
+-					name: 'ServerManageAccess',
+-					component: () => import('@/platform/adapters/hosting/manage/access-page.vue'),
+-				},
+-			],
++			path: '/curseforge',
++			name: 'CurseForge',
++			component: () => import('@/pages/CurseForge.vue'),
+ 		},
+ 		{
+ 			path: '/browse/:projectType',
+diff --git a/apps/app/capabilities/plugins.json b/apps/app/capabilities/plugins.json
+index 0c4acc3..a240380 100644
+--- a/apps/app/capabilities/plugins.json
++++ b/apps/app/capabilities/plugins.json
+@@ -25,6 +25,12 @@
+ 				{
+ 					"url": "https://modrinth.com/*"
+ 				},
++				{
++					"url": "https://api.curseforge.com/*"
++				},
++				{
++					"url": "https://*.forgecdn.net/*"
++				},
+ 				{
+ 					"url": "https://*.modrinth.com/*"
+ 				},
+@@ -92,6 +98,18 @@
+ 				}
+ 			]
+ 		},
++		{
++			"identifier": "fs:allow-mkdir",
++			"allow": [{ "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
++		},
++		{
++			"identifier": "fs:allow-write-file",
++			"allow": [{ "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
++		},
++		{
++			"identifier": "fs:allow-remove",
++			"allow": [{ "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
++		},
+ 		"auth:default",
+ 		"import:default",
+ 		"jre:default",
