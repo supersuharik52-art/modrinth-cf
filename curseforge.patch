@@ -1,17 +1,18 @@
 diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
-index a573e0b..e972675 100644
+index a573e0b..7563279 100644
 --- a/apps/app-frontend/src/App.vue
 +++ b/apps/app-frontend/src/App.vue
-@@ -10,7 +10,7 @@ import {
+@@ -10,7 +10,8 @@ import {
  	PlayIcon,
  	PlusIcon,
  	RefreshCwIcon,
 -	ServerStackIcon,
 +	AnvilIcon,
++	PaintbrushIcon,
  	SettingsIcon,
  	ShirtIcon,
  	SpinnerIcon,
-@@ -105,7 +105,6 @@ import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
+@@ -105,7 +106,6 @@ import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
  import { config } from '@/config'
  import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
  import ServerPlayHandler from '@/features/hosting/play-handler.vue'
@@ -19,7 +20,7 @@ index a573e0b..e972675 100644
  import InstanceActionModals from '@/features/instances/instance-actions/instance-action-modals.vue'
  import {
  	createInstanceLaunchState,
-@@ -129,7 +128,6 @@ import {
+@@ -129,7 +129,6 @@ import {
  	init_ads_window,
  	perform_ads_consent_action,
  	release_ads_window_hold,
@@ -27,7 +28,7 @@ index a573e0b..e972675 100644
  	take_ads_window_hold,
  } from '@/helpers/ads.js'
  import { check_reachable } from '@/helpers/auth.js'
-@@ -358,10 +356,9 @@ window.addEventListener('online', () => {
+@@ -358,10 +357,9 @@ window.addEventListener('online', () => {
  	offline.value = false
  })
  
@@ -41,7 +42,7 @@ index a573e0b..e972675 100644
  providePageContext({
  	hierarchicalSidebarAvailable: ref(true),
  	showAds: showAd,
-@@ -528,7 +525,7 @@ onMounted(async () => {
+@@ -528,7 +526,7 @@ onMounted(async () => {
  
  	await useCheckDisableMouseover()
  	try {
@@ -50,7 +51,7 @@ index a573e0b..e972675 100644
  	} catch (error) {
  		handleError(error)
  	}
-@@ -607,10 +604,6 @@ const messages = defineMessages({
+@@ -607,10 +605,6 @@ const messages = defineMessages({
  		id: 'app.nav.home',
  		defaultMessage: 'Home',
  	},
@@ -61,7 +62,7 @@ index a573e0b..e972675 100644
  	screenshots: {
  		id: 'app.nav.screenshots',
  		defaultMessage: 'Screenshots',
-@@ -875,20 +868,6 @@ const handleClose = async () => {
+@@ -875,20 +869,6 @@ const handleClose = async () => {
  
  const queryClient = useQueryClient()
  
@@ -82,7 +83,7 @@ index a573e0b..e972675 100644
  const error = useError()
  const errorModal = ref()
  const minecraftAuthErrorModal = ref()
-@@ -1347,7 +1326,7 @@ const modrinthAccountMenuOptions = computed(() => [
+@@ -1347,7 +1327,7 @@ const modrinthAccountMenuOptions = computed(() => [
  		href: 'https://modrinth.plus?app',
  		target: '_blank',
  		tone: 'purple',
@@ -91,7 +92,7 @@ index a573e0b..e972675 100644
  	},
  	{
  		id: 'add-friend',
-@@ -2092,17 +2071,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2092,17 +2072,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			>
  				<ImageIcon />
  			</NavButton>
@@ -106,33 +107,49 @@ index a573e0b..e972675 100644
 -				"
 -			>
 -				<ServerStackIcon />
++			<NavButton v-tooltip.right="'Редактор скина'" to="/skin-editor">
++				<PaintbrushIcon />
++			</NavButton>
 +			<NavButton v-tooltip.right="'CurseForge'" to="/curseforge">
 +				<AnvilIcon />
  			</NavButton>
  			<suspense>
  				<QuickInstanceSwitcher>
 diff --git a/apps/app-frontend/src/app/shell/sidebar/index.vue b/apps/app-frontend/src/app/shell/sidebar/index.vue
-index 6a3d121..bba10ea 100644
+index 6a3d121..b769e0f 100644
 --- a/apps/app-frontend/src/app/shell/sidebar/index.vue
 +++ b/apps/app-frontend/src/app/shell/sidebar/index.vue
-@@ -4,7 +4,6 @@ import { OverlayScrollbars } from 'overlayscrollbars'
+@@ -4,11 +4,8 @@ import { OverlayScrollbars } from 'overlayscrollbars'
  import { computed, onMounted, onScopeDispose, ref } from 'vue'
  
  import { useTheme } from '@/composables/use-theme'
 -import PrideFundraiserBanner from '@/features/campaigns/pride-fundraiser-banner.vue'
- import FriendsList from '@/features/friends/friends-list/index.vue'
+-import FriendsList from '@/features/friends/friends-list/index.vue'
  import AccountsCard from '@/features/minecraft-accounts/accounts-card.vue'
  import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/context'
-@@ -139,9 +138,6 @@ const messages = defineMessages({
+-import NewsSidebar from '@/features/news/news-sidebar.vue'
+ import OnboardingChecklist from '@/features/onboarding/checklist.vue'
+ import type { ModrinthCredentials } from '@/helpers/mr_auth'
+ import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
+@@ -131,18 +128,9 @@ const messages = defineMessages({
+ 					<div v-show="hasLoggedIntoMinecraft" class="sidebar-divider" aria-hidden="true" />
+ 					<section v-show="showFriendsList" class="px-4 py-2">
+ 						<Suspense>
+-							<FriendsList
+-								ref="friends"
+-								:credentials="credentials ?? null"
+-								:sign-in="requestSignIn"
+-							/>
  						</Suspense>
  					</section>
  					<div v-show="showFriendsList" class="sidebar-divider" aria-hidden="true" />
 -					<PrideFundraiserBanner
 -						class="px-4 py-2 after:mt-4 after:block after:border-0 after:border-t after:border-solid after:border-surface-5 after:content-['']"
 -					/>
- 					<NewsSidebar :style="promotionPaddingStyle" />
+-					<NewsSidebar :style="promotionPaddingStyle" />
  				</div>
  			</div>
+ 			<div
 diff --git a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts b/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
 index 6351b45..ef9aaa3 100644
 --- a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
@@ -146,34 +163,145 @@ index 6351b45..ef9aaa3 100644
  		]
  	})
  
+diff --git a/apps/app-frontend/src/helpers/cf-packs.ts b/apps/app-frontend/src/helpers/cf-packs.ts
+new file mode 100644
+index 0000000..14dc7d4
+--- /dev/null
++++ b/apps/app-frontend/src/helpers/cf-packs.ts
+@@ -0,0 +1,99 @@
++import { join } from '@tauri-apps/api/path'
++import { mkdir, writeFile } from '@tauri-apps/plugin-fs'
++
++import { api, type CfFile, type CfMod, download, installFile } from '@/helpers/curseforge'
++import { install_create_instance, wait_for_install_job } from '@/helpers/install'
++import { get, get_full_path } from '@/helpers/instance'
++import type { GameInstance, InstanceLoader } from '@/helpers/types'
++
++async function unzip(zip: Uint8Array<ArrayBuffer>) {
++	const view = new DataView(zip.buffer)
++	let end = zip.length - 22
++	while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--
++	if (end < 0) throw new Error('Повреждённый zip')
++	let at = view.getUint32(end + 16, true)
++	const entries = new Map<string, () => Promise<Uint8Array<ArrayBuffer>>>()
++	for (let i = 0; i < view.getUint16(end + 10, true); i++) {
++		const method = view.getUint16(at + 10, true)
++		const size = view.getUint32(at + 20, true)
++		const nameLength = view.getUint16(at + 28, true)
++		const local = view.getUint32(at + 42, true)
++		const name = new TextDecoder().decode(zip.subarray(at + 46, at + 46 + nameLength))
++		at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true)
++		if (name.endsWith('/')) continue
++		if (name.split(/[\\/]/).includes('..') || /^([\\/]|\w:)/.test(name)) continue
++		entries.set(name, async () => {
++			const from = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true)
++			const data = zip.slice(from, from + size)
++			if (method === 0) return data
++			const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
++			return new Uint8Array(await new Response(stream).arrayBuffer())
++		})
++	}
++	return entries
++}
++
++async function write(root: string, path: string, bytes: Uint8Array) {
++	const parts = path.split('/')
++	const name = parts.pop()!
++	const dir = await join(root, ...parts)
++	await mkdir(dir, { recursive: true })
++	await writeFile(await join(dir, name), bytes)
++}
++
++export async function installWorld(file: CfFile, instance: GameInstance) {
++	const entries = await unzip(await download(file))
++	const level = [...entries.keys()].find((n) => n.split('/').pop() === 'level.dat')
++	if (!level) throw new Error('В архиве нет мира (level.dat)')
++	const prefix = level.slice(0, -'level.dat'.length)
++	const folder = `${file.fileName.replace(/\.zip$/i, '')}-${Date.now()}`
++	const root = await get_full_path(instance.id)
++	for (const [name, read] of entries) {
++		if (name.startsWith(prefix)) {
++			await write(root, `saves/${folder}/${name.slice(prefix.length)}`, await read())
++		}
++	}
++}
++
++export async function installModpack(
++	mod: CfMod,
++	file: CfFile,
++	events: Parameters<typeof wait_for_install_job>[0],
++) {
++	const entries = await unzip(await download(file))
++	const raw = entries.get('manifest.json')
++	if (!raw) throw new Error('В архиве нет manifest.json')
++	const manifest = JSON.parse(new TextDecoder().decode(await raw()))
++	const loaders: { id: string; primary: boolean }[] = manifest.minecraft.modLoaders
++	const id = (loaders.find((l) => l.primary) ?? loaders[0])?.id ?? 'vanilla'
++	const dash = id.indexOf('-')
++	const job = await install_create_instance({
++		name: manifest.name ?? mod.name,
++		gameVersion: manifest.minecraft.version,
++		loader: (dash < 0 ? id : id.slice(0, dash)) as InstanceLoader,
++		loaderVersion: dash < 0 ? null : id.slice(dash + 1),
++		iconPath: null,
++	})
++	const done = await wait_for_install_job(events, job.job_id)
++	const instance = await get(done.instance_id!)
++	if (!instance) throw new Error('Не удалось создать сборку')
++
++	const manual: CfMod[] = []
++	const ids: number[] = manifest.files.map((f: { fileID: number }) => f.fileID)
++	const files = await api<CfFile[]>('/mods/files', {}, { fileIds: ids })
++	const mods = await api<CfMod[]>('/mods', {}, { modIds: files.map((f) => f.modId) })
++	for (const entry of files) {
++		const owner = mods.find((m) => m.id === entry.modId)!
++		const type =
++			owner.classId === 12 ? 'resourcepack' : owner.classId === 6552 ? 'shaderpack' : 'mod'
++		if (entry.downloadUrl) await installFile(entry, type, instance)
++		else manual.push(owner)
++	}
++
++	const root = await get_full_path(instance.id)
++	const prefix = `${manifest.overrides ?? 'overrides'}/`
++	for (const [name, read] of entries) {
++		if (name.startsWith(prefix)) await write(root, name.slice(prefix.length), await read())
++	}
++	return manual
++}
 diff --git a/apps/app-frontend/src/helpers/curseforge.ts b/apps/app-frontend/src/helpers/curseforge.ts
 new file mode 100644
-index 0000000..48aba9d
+index 0000000..a0230ab
 --- /dev/null
 +++ b/apps/app-frontend/src/helpers/curseforge.ts
-@@ -0,0 +1,144 @@
-+import { join,tempDir } from '@tauri-apps/api/path'
+@@ -0,0 +1,188 @@
++import { join, tempDir } from '@tauri-apps/api/path'
 +import { mkdir, remove, writeFile } from '@tauri-apps/plugin-fs'
 +import { fetch } from '@tauri-apps/plugin-http'
 +
-+import { add_project_from_path, get_projects } from '@/helpers/instance'
++import { add_project_from_path, get_projects, remove_project } from '@/helpers/instance'
 +import type { ContentFileProjectType, GameInstance } from '@/helpers/types'
 +
 +const API = 'https://api.curseforge.com/v1'
 +const KEY_STORAGE = 'curseforge-api-key'
-+const CLASS_IDS = { mod: 6, resourcepack: 12, shaderpack: 6552 }
++const CLASS_IDS = { mod: 6, resourcepack: 12, shaderpack: 6552, modpack: 4471, world: 17 }
 +const LOADER_IDS: Record<string, number> = { forge: 1, fabric: 4, quilt: 5, neoforge: 6 }
 +
 +export type CfType = keyof typeof CLASS_IDS
 +export interface CfMod {
 +	id: number
++	classId: number
++	screenshots?: { thumbnailUrl: string }[]
 +	name: string
 +	summary: string
 +	downloadCount: number
 +	logo?: { thumbnailUrl: string }
 +	links: { websiteUrl: string }
 +}
-+interface CfFile {
++export interface CfFile {
++	id: number
++	modId: number
++	displayName: string
++	gameVersions: string[]
 +	fileName: string
 +	fileDate: string
 +	releaseType: number
@@ -185,10 +313,20 @@ index 0000000..48aba9d
 +export const getKey = () => localStorage.getItem(KEY_STORAGE) ?? ''
 +export const setKey = (key: string) => localStorage.setItem(KEY_STORAGE, key.trim())
 +
-+async function api<T>(path: string, params: Record<string, string | number> = {}): Promise<T> {
++export async function api<T>(
++	path: string,
++	params: Record<string, string | number> = {},
++	body?: unknown,
++): Promise<T> {
 +	const query = new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))
 +	const response = await fetch(`${API}${path}?${query}`, {
-+		headers: { 'x-api-key': getKey(), Accept: 'application/json' },
++		method: body ? 'POST' : 'GET',
++		body: body ? JSON.stringify(body) : undefined,
++		headers: {
++			'x-api-key': getKey(),
++			Accept: 'application/json',
++			'Content-Type': 'application/json',
++		},
 +	})
 +	if (response.status === 401 || response.status === 403) {
 +		throw new Error('CurseForge не принял ключ API. Проверь его.')
@@ -197,18 +335,24 @@ index 0000000..48aba9d
 +	return (await response.json()).data as T
 +}
 +
-+export function searchMods(type: CfType, text: string, instance: GameInstance, index: number) {
++export function searchMods(
++	type: CfType,
++	text: string,
++	instance: GameInstance | undefined,
++	index: number,
++	sortField = 2,
++) {
 +	const params: Record<string, string | number> = {
 +		gameId: 432,
 +		classId: CLASS_IDS[type],
 +		searchFilter: text,
-+		gameVersion: instance.game_version,
-+		sortField: 2,
++		sortField,
 +		sortOrder: 'desc',
 +		pageSize: 20,
 +		index,
 +	}
-+	if (type === 'mod') params.modLoaderType = LOADER_IDS[instance.loader]
++	if (instance && type !== 'modpack') params.gameVersion = instance.game_version
++	if (instance && type === 'mod') params.modLoaderType = LOADER_IDS[instance.loader]
 +	return api<CfMod[]>('/mods/search', params)
 +}
 +
@@ -245,7 +389,38 @@ index 0000000..48aba9d
 +	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 +}
 +
-+export async function installMod(mod: CfMod, type: CfType, instance: GameInstance) {
++export async function download(file: CfFile) {
++	if (!file.downloadUrl) throw new Error('Автор разрешает скачивать этот файл только с сайта')
++	const response = await fetch(file.downloadUrl)
++	if (!response.ok) throw new Error(`Не удалось скачать ${file.fileName}: ${response.status}`)
++	const bytes = new Uint8Array(await response.arrayBuffer())
++	const expected = file.hashes.find((h) => h.algo === 1)?.value
++	if (expected && (await sha1(bytes)) !== expected.toLowerCase()) {
++		throw new Error(`${file.fileName} скачался повреждённым`)
++	}
++	return bytes
++}
++
++export async function installFile(file: CfFile, type: CfType, instance: GameInstance) {
++	if (/[\\/]/.test(file.fileName)) throw new Error('Недопустимое имя файла')
++	const bytes = await download(file)
++	const dir = await join(await tempDir(), 'curseforge')
++	await mkdir(dir, { recursive: true })
++	const path = await join(dir, file.fileName)
++	await writeFile(path, bytes)
++	try {
++		await add_project_from_path(instance.id, path, type as ContentFileProjectType)
++	} finally {
++		await remove(path).catch(() => {})
++	}
++}
++
++export async function installMod(
++	mod: CfMod,
++	type: CfType,
++	instance: GameInstance,
++	pinned?: CfFile,
++) {
 +	const projects = await get_projects(instance.id)
 +	const present = new Set(Object.keys(projects).map((path) => baseName(path.split('/').pop()!)))
 +	const report = { installed: [] as string[], skipped: [] as string[], manual: [] as CfMod[] }
@@ -254,7 +429,8 @@ index 0000000..48aba9d
 +	async function visit(current: CfMod) {
 +		if (seen.has(current.id)) return
 +		seen.add(current.id)
-+		const file = await latestFile(current.id, type, instance)
++		const chosen = current.id === mod.id ? pinned : undefined
++		const file = chosen ?? (await latestFile(current.id, type, instance))
 +		if (!file) throw new Error(`«${current.name}»: нет файла под эту версию и загрузчик`)
 +
 +		// сначала обязательные зависимости
@@ -262,7 +438,7 @@ index 0000000..48aba9d
 +			await visit(await api<CfMod>(`/mods/${dep.modId}`))
 +		}
 +
-+		if (present.has(baseName(file.fileName))) {
++		if (!chosen && present.has(baseName(file.fileName))) {
 +			report.skipped.push(current.name)
 +			return
 +		}
@@ -272,24 +448,14 @@ index 0000000..48aba9d
 +			return
 +		}
 +
-+		const response = await fetch(file.downloadUrl)
-+		if (!response.ok) throw new Error(`Не удалось скачать ${file.fileName}: ${response.status}`)
-+		const bytes = new Uint8Array(await response.arrayBuffer())
-+		const expected = file.hashes.find((h) => h.algo === 1)?.value
-+		if (expected && (await sha1(bytes)) !== expected.toLowerCase()) {
-+			throw new Error(`${file.fileName} скачался повреждённым`)
-+		}
-+		if (/[\\/]/.test(file.fileName)) throw new Error('Недопустимое имя файла')
-+
-+		const dir = await join(await tempDir(), 'curseforge')
-+		await mkdir(dir, { recursive: true })
-+		const path = await join(dir, file.fileName)
-+		await writeFile(path, bytes)
-+		try {
-+			await add_project_from_path(instance.id, path, type as ContentFileProjectType)
-+		} finally {
-+			await remove(path).catch(() => {})
-+		}
++		const old = chosen
++			? Object.keys(projects).filter((p) => {
++					const name = p.split('/').pop()!
++					return name !== file.fileName && baseName(name) === baseName(file.fileName)
++				})
++			: []
++		await installFile(file, type, instance)
++		for (const path of old) await remove_project(instance.id, path)
 +		report.installed.push(current.name)
 +	}
 +
@@ -298,10 +464,10 @@ index 0000000..48aba9d
 +}
 diff --git a/apps/app-frontend/src/pages/CurseForge.vue b/apps/app-frontend/src/pages/CurseForge.vue
 new file mode 100644
-index 0000000..b264d33
+index 0000000..c042171
 --- /dev/null
 +++ b/apps/app-frontend/src/pages/CurseForge.vue
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,263 @@
 +<script setup lang="ts">
 +import { openUrl } from '@tauri-apps/plugin-opener'
 +import { computed, onMounted, ref, watch } from 'vue'
@@ -313,16 +479,25 @@ index 0000000..b264d33
 +	installMod,
 +	searchMods,
 +	setKey,
++	api,
++	type CfFile,
 +} from '@/helpers/curseforge'
++import { installModpack, installWorld } from '@/helpers/cf-packs'
++import { injectAppEvents } from '@/providers/app-events'
 +import { list } from '@/helpers/instance'
 +import type { GameInstance } from '@/helpers/types'
 +
++const events = injectAppEvents()
++const selected = ref<CfMod | null>(null)
++const files = ref<CfFile[]>([])
++const page = ref('')
 +const keyInput = ref('')
 +const hasKey = ref(!!getKey())
 +const instances = ref<GameInstance[]>([])
 +const instanceId = ref('')
 +const type = ref<CfType>('mod')
 +const text = ref('')
++const sort = ref(2)
 +const results = ref<CfMod[]>([])
 +const loading = ref(false)
 +const installing = ref<number | null>(null)
@@ -343,11 +518,19 @@ index 0000000..b264d33
 +	const current = ++request
 +	if (!more) results.value = []
 +	hasMore.value = false
-+	if (!hasKey.value || !instance.value || vanillaMods.value) return
++	selected.value = null
++	if (!hasKey.value || vanillaMods.value) return
++	if (!instance.value && type.value !== 'modpack') return
 +	loading.value = true
 +	message.value = ''
 +	try {
-+		const found = await searchMods(type.value, text.value, instance.value, results.value.length)
++		const found = await searchMods(
++			type.value,
++			text.value,
++			type.value === 'modpack' ? undefined : instance.value,
++			results.value.length,
++			sort.value,
++		)
 +		if (current !== request) return
 +		results.value = [...results.value, ...found]
 +		hasMore.value = found.length === 20
@@ -357,7 +540,7 @@ index 0000000..b264d33
 +		if (current === request) loading.value = false
 +	}
 +}
-+watch([instanceId, type, hasKey], () => search())
++watch([instanceId, type, sort, hasKey], () => search())
 +
 +function saveKey() {
 +	setKey(keyInput.value)
@@ -365,21 +548,58 @@ index 0000000..b264d33
 +	hasKey.value = !!getKey()
 +}
 +
-+async function install(mod: CfMod) {
-+	if (!instance.value || installing.value !== null) return
++async function openMod(mod: CfMod) {
++	selected.value = mod
++	files.value = []
++	page.value = ''
++	try {
++		const params: Record<string, string | number> = { pageSize: 30 }
++		if (type.value !== 'modpack' && instance.value) params.gameVersion = instance.value.game_version
++		const [html, found] = await Promise.all([
++			api<string>(`/mods/${mod.id}/description`),
++			api<CfFile[]>(`/mods/${mod.id}/files`, params),
++		])
++		if (selected.value?.id !== mod.id) return
++		page.value = `<style>body{font-family:sans-serif;background:#fff;color:#111}img{max-width:100%}</style>${html}`
++		files.value = found.sort((a, b) => b.id - a.id)
++	} catch (error) {
++		message.value = String(error)
++	}
++}
++
++async function install(mod: CfMod, pinned?: CfFile) {
++	const kind = type.value
++	const target = instance.value
++	if (installing.value !== null || (!target && kind !== 'modpack')) return
 +	installing.value = mod.id
-+	message.value = ''
++	message.value = 'Устанавливаю…'
 +	manual.value = []
 +	try {
-+		const report = await installMod(mod, type.value, instance.value)
-+		manual.value = report.manual
-+		message.value = [
-+			report.installed.length && `Установлено: ${report.installed.join(', ')}.`,
-+			report.skipped.length && `Уже есть в сборке: ${report.skipped.join(', ')}.`,
-+			report.manual.length && 'Эти моды автор разрешает качать только с сайта:',
-+		]
-+			.filter(Boolean)
-+			.join(' ')
++		if (kind === 'modpack' || kind === 'world') {
++			const file =
++				pinned ??
++				(await api<CfFile[]>(`/mods/${mod.id}/files`, { pageSize: 50 })).sort(
++					(a, b) => b.id - a.id,
++				)[0]
++			if (!file) throw new Error('Нет файлов для скачивания')
++			if (!file.downloadUrl) manual.value = [mod]
++			else if (kind === 'world') await installWorld(file, target!)
++			else {
++				manual.value = await installModpack(mod, file, events)
++				instances.value = await list()
++			}
++			message.value = manual.value.length ? 'Это нужно скачать с сайта вручную:' : 'Готово.'
++		} else {
++			const report = await installMod(mod, kind, target!, pinned)
++			manual.value = report.manual
++			message.value = [
++				report.installed.length && `Установлено: ${report.installed.join(', ')}.`,
++				report.skipped.length && `Уже есть: ${report.skipped.join(', ')}.`,
++				report.manual.length && 'Скачай с сайта вручную:',
++			]
++				.filter(Boolean)
++				.join(' ')
++		}
 +	} catch (error) {
 +		message.value = String(error)
 +	} finally {
@@ -412,6 +632,13 @@ index 0000000..b264d33
 +					<option value="mod">Моды</option>
 +					<option value="resourcepack">Ресурспаки</option>
 +					<option value="shaderpack">Шейдеры</option>
++					<option value="modpack">Сборки</option>
++					<option value="world">Карты</option>
++				</select>
++				<select v-model="sort" class="cf-field">
++					<option :value="2">Популярные</option>
++					<option :value="6">По скачиваниям</option>
++					<option :value="3">Новые обновления</option>
 +				</select>
 +				<input v-model="text" class="cf-field grow" placeholder="Поиск…" @keyup.enter="search()" />
 +				<button class="cf-button" @click="search()">Найти</button>
@@ -431,13 +658,41 @@ index 0000000..b264d33
 +				Открыть «{{ mod.name }}»
 +			</button>
 +
++			<div v-if="selected" class="flex flex-col gap-3">
++				<button class="cf-button self-start" @click="selected = null">← Назад</button>
++				<h2 class="m-0 text-contrast">{{ selected.name }}</h2>
++				<p class="m-0">{{ selected.summary }}</p>
++				<div class="flex gap-2 overflow-x-auto">
++					<img
++						v-for="shot in selected.screenshots"
++						:key="shot.thumbnailUrl"
++						:src="shot.thumbnailUrl"
++						alt=""
++						class="h-40 rounded-xl"
++					/>
++				</div>
++				<div class="flex max-h-60 flex-col gap-1 overflow-y-auto">
++					<div v-for="file in files" :key="file.id" class="flex items-center gap-2">
++						<span class="grow">{{ file.displayName }} · {{ file.gameVersions.join(', ') }}</span>
++						<button
++							class="cf-button"
++							:disabled="installing !== null"
++							@click="install(selected, file)"
++						>
++							Поставить
++						</button>
++					</div>
++				</div>
++				<iframe sandbox="" :srcdoc="page" class="h-[32rem] w-full rounded-xl border-0" />
++			</div>
++
 +			<div
-+				v-for="mod in results"
++				v-for="mod in selected ? [] : results"
 +				:key="mod.id"
 +				class="flex items-center gap-3 rounded-2xl bg-bg-raised p-3"
 +			>
 +				<img v-if="mod.logo" :src="mod.logo.thumbnailUrl" alt="" class="size-14 rounded-xl" />
-+				<div class="min-w-0 grow">
++				<div class="min-w-0 grow cursor-pointer" @click="openMod(mod)">
 +					<div class="font-bold text-contrast">{{ mod.name }}</div>
 +					<div class="truncate">{{ mod.summary }}</div>
 +					<div class="text-sm">Скачиваний: {{ mod.downloadCount.toLocaleString('ru') }}</div>
@@ -448,7 +703,11 @@ index 0000000..b264d33
 +			</div>
 +
 +			<p v-if="loading" class="m-0">Загрузка…</p>
-+			<button v-if="hasMore && !loading" class="cf-button self-center" @click="search(true)">
++			<button
++				v-if="!selected && hasMore && !loading"
++				class="cf-button self-center"
++				@click="search(true)"
++			>
 +				Показать ещё
 +			</button>
 +		</template>
@@ -472,11 +731,187 @@ index 0000000..b264d33
 +	opacity: 0.5;
 +}
 +</style>
+diff --git a/apps/app-frontend/src/pages/SkinEditor.vue b/apps/app-frontend/src/pages/SkinEditor.vue
+new file mode 100644
+index 0000000..d0a579d
+--- /dev/null
++++ b/apps/app-frontend/src/pages/SkinEditor.vue
+@@ -0,0 +1,170 @@
++<script setup lang="ts">
++import { onMounted, ref } from 'vue'
++
++import {
++	add_and_equip_custom_skin,
++	get_available_skins,
++	get_normalized_skin_texture,
++} from '@/helpers/skins'
++
++const canvas = ref<HTMLCanvasElement>()
++const tool = ref<'brush' | 'erase' | 'fill' | 'pick'>('brush')
++const color = ref('#3bb54a')
++const model = ref<'CLASSIC' | 'SLIM'>('CLASSIC')
++const message = ref('')
++const history = ref<ImageData[]>([])
++let drawing = false
++
++const context = () => canvas.value!.getContext('2d', { willReadFrequently: true })!
++const snapshot = () => context().getImageData(0, 0, 64, 64)
++const remember = () => (history.value = [...history.value.slice(-49), snapshot()])
++
++function put(image: CanvasImageSource) {
++	context().clearRect(0, 0, 64, 64)
++	context().drawImage(image, 0, 0)
++}
++
++async function loadCurrent() {
++	try {
++		const skin = (await get_available_skins()).find((s) => s.is_equipped)
++		if (!skin) return
++		const image = new Image()
++		image.src = await get_normalized_skin_texture(skin)
++		await image.decode()
++		remember()
++		put(image)
++		model.value = skin.variant === 'SLIM' ? 'SLIM' : 'CLASSIC'
++	} catch (error) {
++		message.value = String(error)
++	}
++}
++onMounted(loadCurrent)
++
++async function openFile(event: Event) {
++	const input = event.target as HTMLInputElement
++	const file = input.files?.[0]
++	input.value = ''
++	if (!file) return
++	const image = await createImageBitmap(file)
++	if (image.width !== 64 || image.height !== 64) {
++		message.value = 'Нужен скин размером 64×64.'
++		return
++	}
++	remember()
++	put(image)
++}
++
++function fill(x: number, y: number) {
++	const image = snapshot()
++	const data = new Uint32Array(image.data.buffer)
++	const target = data[y * 64 + x]
++	context().fillStyle = color.value
++	const stack = [y * 64 + x]
++	const seen = new Set<number>()
++	while (stack.length) {
++		const i = stack.pop()!
++		if (seen.has(i) || data[i] !== target) continue
++		seen.add(i)
++		const px = i % 64
++		context().fillRect(px, Math.floor(i / 64), 1, 1)
++		if (px > 0) stack.push(i - 1)
++		if (px < 63) stack.push(i + 1)
++		if (i >= 64) stack.push(i - 64)
++		if (i < 4032) stack.push(i + 64)
++	}
++}
++
++function paint(event: PointerEvent) {
++	const box = canvas.value!.getBoundingClientRect()
++	const x = Math.floor(((event.clientX - box.left) / box.width) * 64)
++	const y = Math.floor(((event.clientY - box.top) / box.height) * 64)
++	if (x < 0 || y < 0 || x > 63 || y > 63) return
++	if (tool.value === 'pick') {
++		const [r, g, b, a] = context().getImageData(x, y, 1, 1).data
++		if (a) color.value = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
++		tool.value = 'brush'
++		drawing = false
++	} else if (tool.value === 'fill') {
++		fill(x, y)
++		drawing = false
++	} else if (tool.value === 'erase') {
++		context().clearRect(x, y, 1, 1)
++	} else {
++		context().fillStyle = color.value
++		context().fillRect(x, y, 1, 1)
++	}
++}
++
++function start(event: PointerEvent) {
++	if (tool.value !== 'pick') remember()
++	drawing = true
++	paint(event)
++}
++
++function undo() {
++	const previous = history.value.pop()
++	if (previous) context().putImageData(previous, 0, 0)
++}
++
++async function wear() {
++	message.value = 'Сохраняю…'
++	try {
++		const blob = await new Promise<Blob>((resolve) => canvas.value!.toBlob((b) => resolve(b!)))
++		await add_and_equip_custom_skin(new Uint8Array(await blob.arrayBuffer()), model.value)
++		message.value = 'Скин сохранён и надет.'
++	} catch (error) {
++		message.value = String(error)
++	}
++}
++
++const tools = { brush: 'Кисть', erase: 'Ластик', fill: 'Заливка', pick: 'Пипетка' } as const
++</script>
++
++<template>
++	<div class="flex flex-col items-start gap-3 p-6">
++		<h1 class="m-0 text-2xl font-extrabold text-contrast">Редактор скина</h1>
++		<div class="flex flex-wrap items-center gap-2">
++			<button
++				v-for="(label, key) in tools"
++				:key="key"
++				:class="{ 'font-extrabold underline': tool === key }"
++				@click="tool = key"
++			>
++				{{ label }}
++			</button>
++			<input v-model="color" type="color" />
++			<button :disabled="!history.length" @click="undo">Отменить</button>
++			<button @click="loadCurrent">Мой скин</button>
++			<label>Открыть PNG <input type="file" accept="image/png" @change="openFile" /></label>
++		</div>
++		<canvas
++			ref="canvas"
++			width="64"
++			height="64"
++			class="cf-skin"
++			@pointerdown="start"
++			@pointermove="drawing && paint($event)"
++			@pointerup="drawing = false"
++			@pointerleave="drawing = false"
++		/>
++		<div class="flex items-center gap-2">
++			<select v-model="model">
++				<option value="CLASSIC">Широкие руки</option>
++				<option value="SLIM">Тонкие руки</option>
++			</select>
++			<button @click="wear">Надеть</button>
++			<span>{{ message }}</span>
++		</div>
++	</div>
++</template>
++
++<style scoped>
++.cf-skin {
++	width: min(100%, 640px);
++	aspect-ratio: 1;
++	image-rendering: pixelated;
++	touch-action: none;
++	cursor: crosshair;
++	background: repeating-conic-gradient(#8884 0 25%, #8882 0 50%) 0 0 / 3.125% 3.125%;
++}
++</style>
 diff --git a/apps/app-frontend/src/routes.js b/apps/app-frontend/src/routes.js
-index 2060b14..61efac1 100644
+index 2060b14..0bed8a0 100644
 --- a/apps/app-frontend/src/routes.js
 +++ b/apps/app-frontend/src/routes.js
-@@ -13,47 +13,11 @@ export default new createRouter({
+@@ -13,47 +13,16 @@ export default new createRouter({
  				manualScroll: true,
  			},
  		},
@@ -485,8 +920,11 @@ index 2060b14..61efac1 100644
 -			path: '/hosting/manage/',
 -			name: 'Servers',
 -			component: () => import('@/platform/adapters/hosting/servers-page.vue'),
--		},
--		{
++			path: '/skin-editor',
++			name: 'SkinEditor',
++			component: () => import('@/pages/SkinEditor.vue'),
+ 		},
+ 		{
 -			path: '/hosting/manage/:id',
 -			name: 'ServerManage',
 -			component: () => import('@/platform/adapters/hosting/manage/layout.vue'),
@@ -529,7 +967,7 @@ index 2060b14..61efac1 100644
  		{
  			path: '/browse/:projectType',
 diff --git a/apps/app/capabilities/plugins.json b/apps/app/capabilities/plugins.json
-index 0c4acc3..a240380 100644
+index 0c4acc3..8f43a78 100644
 --- a/apps/app/capabilities/plugins.json
 +++ b/apps/app/capabilities/plugins.json
 @@ -25,6 +25,12 @@
@@ -551,11 +989,11 @@ index 0c4acc3..a240380 100644
  		},
 +		{
 +			"identifier": "fs:allow-mkdir",
-+			"allow": [{ "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
++			"allow": [{ "path": "$APPDATA/profiles/**" }, { "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
 +		},
 +		{
 +			"identifier": "fs:allow-write-file",
-+			"allow": [{ "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
++			"allow": [{ "path": "$APPDATA/profiles/**" }, { "path": "$TEMP/curseforge" }, { "path": "$TEMP/curseforge/**" }]
 +		},
 +		{
 +			"identifier": "fs:allow-remove",
