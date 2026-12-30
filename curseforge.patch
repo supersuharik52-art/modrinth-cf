@@ -1,17 +1,24 @@
 diff --git a/apps/app-frontend/src/App.vue b/apps/app-frontend/src/App.vue
-index a573e0b..7563279 100644
+index a573e0b..6221775 100644
 --- a/apps/app-frontend/src/App.vue
 +++ b/apps/app-frontend/src/App.vue
-@@ -10,7 +10,8 @@ import {
+@@ -10,7 +10,7 @@ import {
  	PlayIcon,
  	PlusIcon,
  	RefreshCwIcon,
 -	ServerStackIcon,
 +	AnvilIcon,
-+	PaintbrushIcon,
  	SettingsIcon,
  	ShirtIcon,
  	SpinnerIcon,
+@@ -68,6 +68,7 @@ import { openUrl } from '@tauri-apps/plugin-opener'
+ import { type } from '@tauri-apps/plugin-os'
+ import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
+ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
++import { applyAccent, getAccent } from '@/helpers/accent'
+ import { RouterView, useRoute, useRouter } from 'vue-router'
+ 
+ import { getReusableStoredAccount } from '@/app/runtime/reusable-stored-account'
 @@ -105,7 +106,6 @@ import { isDarkTheme, useTheme } from '@/composables/use-theme.ts'
  import { config } from '@/config'
  import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
@@ -28,7 +35,23 @@ index a573e0b..7563279 100644
  	take_ads_window_hold,
  } from '@/helpers/ads.js'
  import { check_reachable } from '@/helpers/auth.js'
-@@ -358,10 +357,9 @@ window.addEventListener('online', () => {
+@@ -259,7 +258,14 @@ const forceSidebar = computed(
+ 		route.path.startsWith('/project') ||
+ 		route.path.startsWith('/user'),
+ )
+-const sidebarVisible = computed(() => sidebarToggled.value || forceSidebar.value)
++const accountsOpen = ref(false)
++const accent = ref(getAccent() || '#1bd96a')
++applyAccent()
++function resetAccent() {
++	applyAccent('')
++	accent.value = '#1bd96a'
++}
++const sidebarVisible = computed(() => accountsOpen.value || forceSidebar.value)
+ const hostingRouteActive = computed(() => route.path.startsWith('/hosting'))
+ const hostingUpdateRequired = computed(
+ 	() =>
+@@ -358,10 +364,9 @@ window.addEventListener('online', () => {
  	offline.value = false
  })
  
@@ -42,7 +65,7 @@ index a573e0b..7563279 100644
  providePageContext({
  	hierarchicalSidebarAvailable: ref(true),
  	showAds: showAd,
-@@ -528,7 +526,7 @@ onMounted(async () => {
+@@ -528,7 +533,7 @@ onMounted(async () => {
  
  	await useCheckDisableMouseover()
  	try {
@@ -51,7 +74,7 @@ index a573e0b..7563279 100644
  	} catch (error) {
  		handleError(error)
  	}
-@@ -607,10 +605,6 @@ const messages = defineMessages({
+@@ -607,10 +612,6 @@ const messages = defineMessages({
  		id: 'app.nav.home',
  		defaultMessage: 'Home',
  	},
@@ -62,7 +85,7 @@ index a573e0b..7563279 100644
  	screenshots: {
  		id: 'app.nav.screenshots',
  		defaultMessage: 'Screenshots',
-@@ -875,20 +869,6 @@ const handleClose = async () => {
+@@ -875,20 +876,6 @@ const handleClose = async () => {
  
  const queryClient = useQueryClient()
  
@@ -83,7 +106,7 @@ index a573e0b..7563279 100644
  const error = useError()
  const errorModal = ref()
  const minecraftAuthErrorModal = ref()
-@@ -1347,7 +1327,7 @@ const modrinthAccountMenuOptions = computed(() => [
+@@ -1347,7 +1334,7 @@ const modrinthAccountMenuOptions = computed(() => [
  		href: 'https://modrinth.plus?app',
  		target: '_blank',
  		tone: 'purple',
@@ -92,7 +115,17 @@ index a573e0b..7563279 100644
  	},
  	{
  		id: 'add-friend',
-@@ -2092,17 +2072,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+@@ -2078,6 +2065,9 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 			>
+ 				<CompassIcon />
+ 			</NavButton>
++			<NavButton v-tooltip.right="'CurseForge'" to="/curseforge">
++				<AnvilIcon />
++			</NavButton>
+ 			<NavButton
+ 				v-if="appSettings.showSkinSelectorInSidebar"
+ 				v-tooltip.right="formatMessage(appMessages.skinSelectorLabel)"
+@@ -2092,18 +2082,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
  			>
  				<ImageIcon />
  			</NavButton>
@@ -107,14 +140,33 @@ index a573e0b..7563279 100644
 -				"
 -			>
 -				<ServerStackIcon />
-+			<NavButton v-tooltip.right="'Редактор скина'" to="/skin-editor">
-+				<PaintbrushIcon />
-+			</NavButton>
-+			<NavButton v-tooltip.right="'CurseForge'" to="/curseforge">
-+				<AnvilIcon />
- 			</NavButton>
+-			</NavButton>
  			<suspense>
  				<QuickInstanceSwitcher>
+ 					<NavButton
+@@ -2115,6 +2093,22 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
+ 					</NavButton>
+ 				</QuickInstanceSwitcher>
+ 			</suspense>
++			<input
++				type="color"
++				:value="accent"
++				title="Цвет лаунчера (правый клик: вернуть зелёный)"
++				class="h-8 w-8 cursor-pointer border-0 bg-transparent p-0"
++				@input="applyAccent((accent = $event.target.value))"
++				@contextmenu.prevent="resetAccent"
++			/>
++			<button
++				type="button"
++				title="Аккаунт"
++				class="h-10 w-10 cursor-pointer rounded-full border-0 bg-button-bg text-xl"
++				@click="accountsOpen = !accountsOpen"
++			>
++				👤
++			</button>
+ 			<NavButton
+ 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
+ 				:to="settingsActions.openSettings"
 diff --git a/apps/app-frontend/src/app/shell/sidebar/index.vue b/apps/app-frontend/src/app/shell/sidebar/index.vue
 index 6a3d121..b769e0f 100644
 --- a/apps/app-frontend/src/app/shell/sidebar/index.vue
@@ -150,6 +202,144 @@ index 6a3d121..b769e0f 100644
  				</div>
  			</div>
  			<div
+diff --git a/apps/app-frontend/src/components/SkinModel3D.vue b/apps/app-frontend/src/components/SkinModel3D.vue
+new file mode 100644
+index 0000000..12d7afd
+--- /dev/null
++++ b/apps/app-frontend/src/components/SkinModel3D.vue
+@@ -0,0 +1,132 @@
++<script setup lang="ts">
++import * as THREE from 'three'
++import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
++
++const props = defineProps<{ source?: HTMLCanvasElement; slim: boolean; outer: boolean }>()
++const emit = defineEmits<{ start: []; paint: [x: number, y: number] }>()
++const host = ref<HTMLDivElement>()
++let renderer: THREE.WebGLRenderer
++let frame = 0
++let mode: 'paint' | 'rotate' | null = null
++const scene = new THREE.Scene()
++const camera = new THREE.PerspectiveCamera(35, 1, 1, 200)
++camera.position.set(0, 16, 72)
++camera.lookAt(0, 16, 0)
++const player = new THREE.Group()
++player.rotation.y = 0.4
++scene.add(player)
++let material: THREE.MeshBasicMaterial
++let texture: THREE.CanvasTexture
++
++function part(
++	w: number,
++	h: number,
++	d: number,
++	u: number,
++	v: number,
++	x: number,
++	y: number,
++	grow = 0,
++) {
++	const geometry = new THREE.BoxGeometry(w + grow, h + grow, d + grow)
++	const faces = [
++		[u + d + w, v + d, d, h],
++		[u, v + d, d, h],
++		[u + d, v, w, d],
++		[u + d + w, v, w, d],
++		[u + d, v + d, w, h],
++		[u + 2 * d + w, v + d, w, h],
++	]
++	faces.forEach(([fx, fy, fw, fh], i) => {
++		const [left, right, top, bottom] = [fx / 64, (fx + fw) / 64, 1 - fy / 64, 1 - (fy + fh) / 64]
++		const uv = geometry.getAttribute('uv')
++		uv.setXY(i * 4, left, top)
++		uv.setXY(i * 4 + 1, right, top)
++		uv.setXY(i * 4 + 2, left, bottom)
++		uv.setXY(i * 4 + 3, right, bottom)
++	})
++	const mesh = new THREE.Mesh(geometry, material)
++	mesh.position.set(x, y, 0)
++	mesh.userData.outer = grow > 0
++	player.add(mesh)
++}
++
++function build() {
++	player.clear()
++	const arm = props.slim ? 3 : 4
++	const ax = 4 + arm / 2
++	const parts = [
++		[8, 8, 8, 0, 0, 32, 0, 0, 28],
++		[8, 12, 4, 16, 16, 16, 32, 0, 18],
++		[arm, 12, 4, 40, 16, 40, 32, -ax, 18],
++		[arm, 12, 4, 32, 48, 48, 48, ax, 18],
++		[4, 12, 4, 0, 16, 0, 32, -2, 6],
++		[4, 12, 4, 16, 48, 0, 48, 2, 6],
++	]
++	for (const [w, h, d, u, v, ou, ov, x, y] of parts) {
++		part(w, h, d, u, v, x, y)
++		part(w, h, d, ou, ov, x, y, 0.5)
++	}
++}
++
++function hit(event: PointerEvent) {
++	const box = renderer.domElement.getBoundingClientRect()
++	const point = new THREE.Vector2(
++		((event.clientX - box.left) / box.width) * 2 - 1,
++		1 - ((event.clientY - box.top) / box.height) * 2,
++	)
++	const ray = new THREE.Raycaster()
++	ray.setFromCamera(point, camera)
++	const uv = ray.intersectObjects(player.children.filter((m) => m.visible))[0]?.uv
++	if (uv)
++		emit('paint', Math.min(63, Math.floor(uv.x * 64)), Math.min(63, Math.floor((1 - uv.y) * 64)))
++	return !!uv
++}
++
++function down(event: PointerEvent) {
++	renderer.domElement.setPointerCapture(event.pointerId)
++	emit('start')
++	mode = event.button === 0 && hit(event) ? 'paint' : 'rotate'
++}
++function move(event: PointerEvent) {
++	if (mode === 'paint') hit(event)
++	else if (mode === 'rotate') player.rotation.y += event.movementX * 0.01
++}
++
++watch(() => props.slim, build)
++onMounted(() => {
++	texture = new THREE.CanvasTexture(props.source!)
++	texture.magFilter = texture.minFilter = THREE.NearestFilter
++	texture.generateMipmaps = false
++	texture.colorSpace = THREE.SRGBColorSpace
++	material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5, side: THREE.DoubleSide })
++	build()
++	renderer = new THREE.WebGLRenderer({ alpha: true })
++	renderer.setSize(360, 512)
++	camera.aspect = 360 / 512
++	camera.updateProjectionMatrix()
++	host.value!.append(renderer.domElement)
++	const draw = () => {
++		for (const mesh of player.children) mesh.visible = !mesh.userData.outer || props.outer
++		texture.needsUpdate = true
++		renderer.render(scene, camera)
++		frame = requestAnimationFrame(draw)
++	}
++	draw()
++})
++onBeforeUnmount(() => {
++	cancelAnimationFrame(frame)
++	renderer.dispose()
++})
++</script>
++
++<template>
++	<div
++		ref="host"
++		class="cursor-crosshair touch-none rounded-2xl bg-bg-raised"
++		@pointerdown="down"
++		@pointermove="move"
++		@pointerup="mode = null"
++		@contextmenu.prevent
++	/>
++</template>
 diff --git a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts b/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
 index 6351b45..ef9aaa3 100644
 --- a/apps/app-frontend/src/features/browse/use-app-browse-manager.ts
@@ -163,6 +353,26 @@ index 6351b45..ef9aaa3 100644
  		]
  	})
  
+diff --git a/apps/app-frontend/src/helpers/accent.ts b/apps/app-frontend/src/helpers/accent.ts
+new file mode 100644
+index 0000000..4b98774
+--- /dev/null
++++ b/apps/app-frontend/src/helpers/accent.ts
+@@ -0,0 +1,14 @@
++export const getAccent = () => localStorage.getItem('accent-color') ?? ''
++export function applyAccent(color = getAccent()) {
++	let style = document.getElementById('accent')
++	if (!style) {
++		style = document.createElement('style')
++		style.id = 'accent'
++		document.head.append(style)
++	}
++	localStorage.setItem('accent-color', color)
++	const soft = `color-mix(in srgb, ${color} 25%, transparent)`
++	style.textContent = color
++		? `:root, html, body, [class*='-mode'], [class*='-theme'] {${['brand', 'green'].map((n) => `--color-${n}:${color}!important;--color-${n}-highlight:${soft}!important;--color-${n}-shadow:${soft}!important;`).join('')}}`
++		: ''
++}
 diff --git a/apps/app-frontend/src/helpers/cf-packs.ts b/apps/app-frontend/src/helpers/cf-packs.ts
 new file mode 100644
 index 0000000..14dc7d4
@@ -270,10 +480,10 @@ index 0000000..14dc7d4
 +}
 diff --git a/apps/app-frontend/src/helpers/curseforge.ts b/apps/app-frontend/src/helpers/curseforge.ts
 new file mode 100644
-index 0000000..a0230ab
+index 0000000..2e1de2d
 --- /dev/null
 +++ b/apps/app-frontend/src/helpers/curseforge.ts
-@@ -0,0 +1,188 @@
+@@ -0,0 +1,190 @@
 +import { join, tempDir } from '@tauri-apps/api/path'
 +import { mkdir, remove, writeFile } from '@tauri-apps/plugin-fs'
 +import { fetch } from '@tauri-apps/plugin-http'
@@ -341,6 +551,7 @@ index 0000000..a0230ab
 +	instance: GameInstance | undefined,
 +	index: number,
 +	sortField = 2,
++	categoryId = 0,
 +) {
 +	const params: Record<string, string | number> = {
 +		gameId: 432,
@@ -351,6 +562,7 @@ index 0000000..a0230ab
 +		pageSize: 20,
 +		index,
 +	}
++	if (categoryId) params.categoryId = categoryId
 +	if (instance && type !== 'modpack') params.gameVersion = instance.game_version
 +	if (instance && type === 'mod') params.modLoaderType = LOADER_IDS[instance.loader]
 +	return api<CfMod[]>('/mods/search', params)
@@ -464,10 +676,10 @@ index 0000000..a0230ab
 +}
 diff --git a/apps/app-frontend/src/pages/CurseForge.vue b/apps/app-frontend/src/pages/CurseForge.vue
 new file mode 100644
-index 0000000..c042171
+index 0000000..7e77298
 --- /dev/null
 +++ b/apps/app-frontend/src/pages/CurseForge.vue
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,319 @@
 +<script setup lang="ts">
 +import { openUrl } from '@tauri-apps/plugin-opener'
 +import { computed, onMounted, ref, watch } from 'vue'
@@ -498,6 +710,37 @@ index 0000000..c042171
 +const type = ref<CfType>('mod')
 +const text = ref('')
 +const sort = ref(2)
++const category = ref(0)
++const categories = ref<{ id: number; name: string; iconUrl: string }[]>([])
++const tabs = {
++	mod: 'Моды',
++	resourcepack: 'Ресурспаки',
++	shaderpack: 'Шейдеры',
++	modpack: 'Сборки',
++	world: 'Карты',
++} as const
++const classes = { mod: 6, resourcepack: 12, shaderpack: 6552, modpack: 4471, world: 17 }
++let timer: ReturnType<typeof setTimeout>
++watch(text, () => {
++	clearTimeout(timer)
++	timer = setTimeout(() => search(), 400)
++})
++watch(
++	[type, hasKey],
++	async () => {
++		category.value = 0
++		categories.value = []
++		if (!hasKey.value) return
++		const kind = type.value
++		const found = await api<typeof categories.value>('/categories', {
++			gameId: 432,
++			classId: classes[kind],
++		}).catch(() => [])
++		if (kind === type.value) categories.value = found
++	},
++	{ immediate: true },
++)
++watch(category, () => search())
 +const results = ref<CfMod[]>([])
 +const loading = ref(false)
 +const installing = ref<number | null>(null)
@@ -530,6 +773,7 @@ index 0000000..c042171
 +			type.value === 'modpack' ? undefined : instance.value,
 +			results.value.length,
 +			sort.value,
++			category.value,
 +		)
 +		if (current !== request) return
 +		results.value = [...results.value, ...found]
@@ -609,45 +853,49 @@ index 0000000..c042171
 +</script>
 +
 +<template>
-+	<div class="flex flex-col gap-4 p-6">
-+		<h1 class="m-0 text-2xl font-extrabold text-contrast">CurseForge</h1>
-+
-+		<div v-if="!hasKey" class="flex flex-col gap-2">
-+			<p class="m-0">Вставь свой ключ API CurseForge. Он сохранится только на этом компьютере.</p>
-+			<div class="flex gap-2">
-+				<input v-model="keyInput" type="password" class="cf-field grow" @keyup.enter="saveKey" />
-+				<button class="cf-button" @click="saveKey">Сохранить</button>
-+			</div>
++	<div class="flex flex-col gap-3 p-6">
++		<div v-if="!hasKey" class="flex gap-2">
++			<input
++				v-model="keyInput"
++				type="password"
++				class="cf-field grow"
++				placeholder="Ключ API CurseForge"
++				@keyup.enter="saveKey"
++			/>
++			<button class="cf-button" @click="saveKey">Сохранить</button>
 +		</div>
-+
 +		<template v-else>
-+			<p v-if="!instances.length" class="m-0">Сначала создай сборку.</p>
++			<div class="flex flex-wrap gap-1">
++				<button
++					v-for="(label, key) in tabs"
++					:key="key"
++					class="cf-button !rounded-full"
++					:class="{ '!bg-brand !text-black': type === key }"
++					:disabled="installing !== null"
++					@click="type = key"
++				>
++					{{ label }}
++				</button>
++			</div>
++			<input
++				v-model="text"
++				class="cf-field w-full"
++				:placeholder="`Поиск: ${tabs[type].toLowerCase()}…`"
++			/>
 +			<div class="flex flex-wrap gap-2">
-+				<select v-model="instanceId" class="cf-field" :disabled="installing !== null">
-+					<option v-for="item in instances" :key="item.id" :value="item.id">
-+						{{ item.name }} ({{ item.loader }} {{ item.game_version }})
-+					</option>
-+				</select>
-+				<select v-model="type" class="cf-field" :disabled="installing !== null">
-+					<option value="mod">Моды</option>
-+					<option value="resourcepack">Ресурспаки</option>
-+					<option value="shaderpack">Шейдеры</option>
-+					<option value="modpack">Сборки</option>
-+					<option value="world">Карты</option>
-+				</select>
 +				<select v-model="sort" class="cf-field">
 +					<option :value="2">Популярные</option>
 +					<option :value="6">По скачиваниям</option>
 +					<option :value="3">Новые обновления</option>
 +				</select>
-+				<input v-model="text" class="cf-field grow" placeholder="Поиск…" @keyup.enter="search()" />
-+				<button class="cf-button" @click="search()">Найти</button>
-+				<button class="cf-button" @click="hasKey = false">Сменить ключ</button>
++				<select v-model="instanceId" class="cf-field" :disabled="installing !== null">
++					<option v-for="item in instances" :key="item.id" :value="item.id">
++						{{ item.name }} ({{ item.loader }} {{ item.game_version }})
++					</option>
++				</select>
++				<button class="cf-button" @click="hasKey = false">Ключ</button>
 +			</div>
-+
-+			<p v-if="vanillaMods" class="m-0">
-+				Для модов нужна сборка с Fabric, Forge, NeoForge или Quilt.
-+			</p>
++			<p v-if="vanillaMods" class="m-0">Для модов нужна сборка с загрузчиком.</p>
 +			<p v-if="message" class="m-0">{{ message }}</p>
 +			<button
 +				v-for="mod in manual"
@@ -657,59 +905,79 @@ index 0000000..c042171
 +			>
 +				Открыть «{{ mod.name }}»
 +			</button>
++			<div class="flex items-start gap-4">
++				<div class="flex min-w-0 grow flex-col gap-3">
++					<div v-if="selected" class="flex flex-col gap-3">
++						<button class="cf-button self-start" @click="selected = null">← Назад</button>
++						<h2 class="m-0 text-contrast">{{ selected.name }}</h2>
++						<p class="m-0">{{ selected.summary }}</p>
++						<div class="flex gap-2 overflow-x-auto">
++							<img
++								v-for="shot in selected.screenshots"
++								:key="shot.thumbnailUrl"
++								:src="shot.thumbnailUrl"
++								alt=""
++								class="h-40 rounded-xl"
++							/>
++						</div>
++						<div class="flex max-h-60 flex-col gap-1 overflow-y-auto">
++							<div v-for="file in files" :key="file.id" class="flex items-center gap-2">
++								<span class="grow"
++									>{{ file.displayName }} · {{ file.gameVersions.join(', ') }}</span
++								>
++								<button
++									class="cf-button"
++									:disabled="installing !== null"
++									@click="install(selected, file)"
++								>
++									Поставить
++								</button>
++							</div>
++						</div>
++						<iframe sandbox="" :srcdoc="page" class="h-[32rem] w-full rounded-xl border-0" />
++					</div>
 +
-+			<div v-if="selected" class="flex flex-col gap-3">
-+				<button class="cf-button self-start" @click="selected = null">← Назад</button>
-+				<h2 class="m-0 text-contrast">{{ selected.name }}</h2>
-+				<p class="m-0">{{ selected.summary }}</p>
-+				<div class="flex gap-2 overflow-x-auto">
-+					<img
-+						v-for="shot in selected.screenshots"
-+						:key="shot.thumbnailUrl"
-+						:src="shot.thumbnailUrl"
-+						alt=""
-+						class="h-40 rounded-xl"
-+					/>
-+				</div>
-+				<div class="flex max-h-60 flex-col gap-1 overflow-y-auto">
-+					<div v-for="file in files" :key="file.id" class="flex items-center gap-2">
-+						<span class="grow">{{ file.displayName }} · {{ file.gameVersions.join(', ') }}</span>
-+						<button
-+							class="cf-button"
-+							:disabled="installing !== null"
-+							@click="install(selected, file)"
-+						>
-+							Поставить
++					<div
++						v-for="mod in selected ? [] : results"
++						:key="mod.id"
++						class="flex items-center gap-3 rounded-2xl bg-bg-raised p-3"
++					>
++						<img v-if="mod.logo" :src="mod.logo.thumbnailUrl" alt="" class="size-14 rounded-xl" />
++						<div class="min-w-0 grow cursor-pointer" @click="openMod(mod)">
++							<div class="font-bold text-contrast">{{ mod.name }}</div>
++							<div class="truncate">{{ mod.summary }}</div>
++							<div class="text-sm">Скачиваний: {{ mod.downloadCount.toLocaleString('ru') }}</div>
++						</div>
++						<button class="cf-button" :disabled="installing !== null" @click="install(mod)">
++							{{ installing === mod.id ? 'Ставлю…' : 'Установить' }}
 +						</button>
 +					</div>
-+				</div>
-+				<iframe sandbox="" :srcdoc="page" class="h-[32rem] w-full rounded-xl border-0" />
-+			</div>
 +
-+			<div
-+				v-for="mod in selected ? [] : results"
-+				:key="mod.id"
-+				class="flex items-center gap-3 rounded-2xl bg-bg-raised p-3"
-+			>
-+				<img v-if="mod.logo" :src="mod.logo.thumbnailUrl" alt="" class="size-14 rounded-xl" />
-+				<div class="min-w-0 grow cursor-pointer" @click="openMod(mod)">
-+					<div class="font-bold text-contrast">{{ mod.name }}</div>
-+					<div class="truncate">{{ mod.summary }}</div>
-+					<div class="text-sm">Скачиваний: {{ mod.downloadCount.toLocaleString('ru') }}</div>
++					<p v-if="loading" class="m-0">Загрузка…</p>
++					<button
++						v-if="!selected && hasMore && !loading"
++						class="cf-button self-center"
++						@click="search(true)"
++					>
++						Показать ещё
++					</button>
 +				</div>
-+				<button class="cf-button" :disabled="installing !== null" @click="install(mod)">
-+					{{ installing === mod.id ? 'Ставлю…' : 'Установить' }}
-+				</button>
++				<aside
++					v-if="!selected"
++					class="flex w-52 shrink-0 flex-col gap-1 rounded-2xl bg-bg-raised p-3"
++				>
++					<b class="text-contrast">Категории</b>
++					<button
++						v-for="item in [{ id: 0, name: 'Все', iconUrl: '' }, ...categories]"
++						:key="item.id"
++						class="flex cursor-pointer items-center gap-2 rounded-lg border-0 bg-transparent p-1 text-left text-primary"
++						:class="{ '!bg-brand-highlight !text-contrast': category === item.id }"
++						@click="category = item.id"
++					>
++						<img v-if="item.iconUrl" :src="item.iconUrl" alt="" class="size-4" />{{ item.name }}
++					</button>
++				</aside>
 +			</div>
-+
-+			<p v-if="loading" class="m-0">Загрузка…</p>
-+			<button
-+				v-if="!selected && hasMore && !loading"
-+				class="cf-button self-center"
-+				@click="search(true)"
-+			>
-+				Показать ещё
-+			</button>
 +		</template>
 +	</div>
 +</template>
@@ -733,12 +1001,14 @@ index 0000000..c042171
 +</style>
 diff --git a/apps/app-frontend/src/pages/SkinEditor.vue b/apps/app-frontend/src/pages/SkinEditor.vue
 new file mode 100644
-index 0000000..d0a579d
+index 0000000..e8cb411
 --- /dev/null
 +++ b/apps/app-frontend/src/pages/SkinEditor.vue
-@@ -0,0 +1,170 @@
+@@ -0,0 +1,193 @@
 +<script setup lang="ts">
 +import { onMounted, ref } from 'vue'
++
++import SkinModel3D from '@/components/SkinModel3D.vue'
 +
 +import {
 +	add_and_equip_custom_skin,
@@ -751,6 +1021,7 @@ index 0000000..d0a579d
 +const color = ref('#3bb54a')
 +const model = ref<'CLASSIC' | 'SLIM'>('CLASSIC')
 +const message = ref('')
++const outer = ref(false)
 +const history = ref<ImageData[]>([])
 +let drawing = false
 +
@@ -817,7 +1088,10 @@ index 0000000..d0a579d
 +	const box = canvas.value!.getBoundingClientRect()
 +	const x = Math.floor(((event.clientX - box.left) / box.width) * 64)
 +	const y = Math.floor(((event.clientY - box.top) / box.height) * 64)
-+	if (x < 0 || y < 0 || x > 63 || y > 63) return
++	if (x >= 0 && y >= 0 && x <= 63 && y <= 63) apply(x, y)
++}
++
++function apply(x: number, y: number) {
 +	if (tool.value === 'pick') {
 +		const [r, g, b, a] = context().getImageData(x, y, 1, 1).data
 +		if (a) color.value = '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
@@ -832,6 +1106,10 @@ index 0000000..d0a579d
 +		context().fillStyle = color.value
 +		context().fillRect(x, y, 1, 1)
 +	}
++}
++
++function begin() {
++	if (tool.value !== 'pick') remember()
 +}
 +
 +function start(event: PointerEvent) {
@@ -876,16 +1154,28 @@ index 0000000..d0a579d
 +			<button @click="loadCurrent">Мой скин</button>
 +			<label>Открыть PNG <input type="file" accept="image/png" @change="openFile" /></label>
 +		</div>
-+		<canvas
-+			ref="canvas"
-+			width="64"
-+			height="64"
-+			class="cf-skin"
-+			@pointerdown="start"
-+			@pointermove="drawing && paint($event)"
-+			@pointerup="drawing = false"
-+			@pointerleave="drawing = false"
-+		/>
++		<div class="flex flex-wrap items-start gap-4">
++			<canvas
++				ref="canvas"
++				width="64"
++				height="64"
++				class="cf-skin"
++				@pointerdown="start"
++				@pointermove="drawing && paint($event)"
++				@pointerup="drawing = false"
++				@pointerleave="drawing = false"
++			/>
++			<SkinModel3D
++				v-if="canvas"
++				:source="canvas"
++				:slim="model === 'SLIM'"
++				:outer="outer"
++				@start="begin"
++				@paint="apply"
++			/>
++		</div>
++		<label><input v-model="outer" type="checkbox" /> Внешний слой (куртка, шляпа)</label>
++		<span class="text-sm">Крутить модель: тяни мимо неё или правой кнопкой.</span>
 +		<div class="flex items-center gap-2">
 +			<select v-model="model">
 +				<option value="CLASSIC">Широкие руки</option>
@@ -899,7 +1189,8 @@ index 0000000..d0a579d
 +
 +<style scoped>
 +.cf-skin {
-+	width: min(100%, 640px);
++	width: 512px;
++	max-width: 100%;
 +	aspect-ratio: 1;
 +	image-rendering: pixelated;
 +	touch-action: none;
@@ -907,6 +1198,22 @@ index 0000000..d0a579d
 +	background: repeating-conic-gradient(#8884 0 25%, #8882 0 50%) 0 0 / 3.125% 3.125%;
 +}
 +</style>
+diff --git a/apps/app-frontend/src/pages/Skins.vue b/apps/app-frontend/src/pages/Skins.vue
+index 2b7e60a..d567772 100644
+--- a/apps/app-frontend/src/pages/Skins.vue
++++ b/apps/app-frontend/src/pages/Skins.vue
+@@ -973,6 +973,11 @@ await loadSkins()
+ 			<h1 class="m-0 text-2xl font-semibold text-contrast flex items-center gap-2">
+ 				{{ formatMessage(appMessages.skinSelectorLabel) }}
+ 			</h1>
++			<RouterLink
++				to="/skin-editor"
++				class="w-fit rounded-xl bg-brand px-4 py-2 font-bold text-black no-underline"
++				>3D-редактор скина</RouterLink
++			>
+ 			<div
+ 				class="ml-5 mt-3 flex h-[calc(80vh-1rem)] items-center justify-center max-[700px]:h-[calc(50vh-1rem)]"
+ 			>
 diff --git a/apps/app-frontend/src/routes.js b/apps/app-frontend/src/routes.js
 index 2060b14..0bed8a0 100644
 --- a/apps/app-frontend/src/routes.js
